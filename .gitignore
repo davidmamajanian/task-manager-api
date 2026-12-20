@@ -1,0 +1,24 @@
+# Maven build output
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Local environment / secrets
+.env
+*.local.properties
+application-local.properties
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
