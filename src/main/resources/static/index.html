@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>დავალებების მართვის სისტემა</title>
+  <style>
+    :root {
+      --bg-a: #e8f3ee;
+      --bg-b: #f4faf7;
+      --bg-c: #ddeee7;
+      --surface: rgba(255, 255, 255, 0.84);
+      --surface-solid: #ffffff;
+      --surface-soft: rgba(240, 249, 244, 0.9);
+      --line: rgba(16, 185, 129, 0.24);
+      --line-soft: rgba(16, 185, 129, 0.14);
+      --text: #0f2920;
+      --muted: #4b6e5e;
+      --green: #059669;
+      --green-bright: #10b981;
+      --green-dark: #047857;
+      --green-dim: rgba(16, 185, 129, 0.12);
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --red-bg: #ffe4e6;
+      --red-text: #9f1239;
+      --mono: "JetBrains Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+      --sans: "Noto Sans Georgian", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(680px 520px at 10% 8%, rgba(16, 185, 129, 0.22), transparent 62%),
+        radial-gradient(620px 480px at 88% 12%, rgba(45, 212, 191, 0.18), transparent 60%),
+        radial-gradient(760px 540px at 52% 96%, rgba(5, 150, 105, 0.14), transparent 65%),
+        linear-gradient(135deg, #e5f3ec 0%, #f5fbf8 48%, #dceee8 100%);
+      background-attachment: fixed;
+    }
+
+    /* Futuristic soft floating light orbs (no graph paper grid) */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(60px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 340px; height: 340px;
+      top: -80px; right: 14%;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.48), transparent 70%);
+    }
+    .orb-2 {
+      width: 280px; height: 280px;
+      bottom: 8%; left: -60px;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.38), transparent 70%);
+      animation-delay: -5s;
+    }
+    @keyframes floatOrb {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(24px, 18px) scale(1.06); }
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 22px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 18px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        0 10px 30px rgba(6, 78, 59, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+    .logo-mark {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 55%, #047857 100%);
+      display: grid;
+      place-items: center;
+      box-shadow:
+        0 8px 20px rgba(5, 150, 105, 0.30),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .logo-mark:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 12px 24px rgba(5, 150, 105, 0.38);
+    }
+
+    /* Futuristic emerald shimmer title effect */
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      background: linear-gradient(100deg, #064e3b 0%, #059669 38%, #14b8a6 62%, #064e3b 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: titleShimmer 7s linear infinite;
+      filter: drop-shadow(0 1px 1px rgba(16, 185, 129, 0.14));
+    }
+    @keyframes titleShimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+
+    /* Minimal green/red connection checkmark indicator */
+    .status-badge {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 900;
+      border: 2px solid transparent;
+      transition: all 0.25s ease;
+    }
+    .status-badge.online {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #10b981;
+      color: #059669;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.38);
+    }
+    .status-badge.offline {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: #f43f5e;
+      color: #e11d48;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.30);
+    }
+
+    /* Metrics row */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 16px;
+      padding: 15px 18px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 18px rgba(6, 78, 59, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .metric::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #14b8a6, transparent);
+    }
+
+    .metric-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .metric-value { font-family: var(--mono); font-size: 27px; font-weight: 700; color: var(--green-dark); margin-top: 4px; }
+
+    /* Navigation bar — pinned right button never jumps */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line-soft);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .nav-cta {
+      margin-left: auto;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 680px) {
+      .nav-bar { flex-wrap: wrap; }
+      .nav-cta { margin-left: auto; }
+    }
+
+    .tab {
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--muted);
+      border: 1px solid var(--line-soft);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.16s ease;
+    }
+
+    .tab:hover { color: var(--text); border-color: var(--green); }
+    .tab.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 5px 14px rgba(5, 150, 105, 0.25);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #ffffff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.24);
+    }
+
+    .btn:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3); }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--green-dark);
+      border: 1px solid var(--line);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn-ghost:hover { border-color: var(--green); background: var(--green-dim); }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid #fecdd3;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: #fecdd3; }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line-soft);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 12px rgba(6, 78, 59, 0.04);
+    }
+
+    .filters label { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; font-weight: 600; }
+
+    select, input, textarea {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+      background: #ffffff;
+    }
+
+    /* Kanban */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    @media (max-width: 920px) { .board { grid-template-columns: 1fr; } }
+
+    .column {
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(12px);
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .col-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .col-count {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green-dark);
+      background: var(--green-dim);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .task-card {
+      background: var(--surface-solid);
+      border: 1px solid var(--line-soft);
+      border-left: 4px solid #10b981;
+      border-radius: 13px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(6, 78, 59, 0.05);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .task-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--green);
+      box-shadow: 0 10px 22px rgba(5, 150, 105, 0.12);
+    }
+
+    .task-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .task-id { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .badge-HIGH { background: var(--red-bg); color: var(--red-text); border: 1px solid #fecdd3; }
+    .badge-MEDIUM { background: var(--amber-bg); color: var(--amber-text); border: 1px solid #fde68a; }
+    .badge-LOW { background: rgba(16, 185, 129, 0.14); color: var(--green-dark); border: 1px solid #a7f3d0; }
+
+    .task-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .task-desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+    .task-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--green-dark); }
+    .meta-chip { background: var(--surface-soft); border: 1px solid var(--line-soft); padding: 2px 8px; border-radius: 6px; }
+
+    .task-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line-soft);
+    }
+
+    .move-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    /* Two-column panels */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 18px rgba(6, 78, 59, 0.05);
+    }
+
+    .panel h2 { font-size: 15.5px; color: var(--green-dark); }
+    .form-row { display: flex; flex-direction: column; gap: 8px; }
+
+    .list-item {
+      background: var(--surface-solid);
+      border: 1px solid var(--line-soft);
+      border-radius: 11px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    /* Help guide */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .guide-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 16px rgba(6, 78, 59, 0.05);
+    }
+    .guide-card h3 { font-size: 14.5px; color: var(--green-dark); margin-bottom: 6px; }
+    .guide-card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* API Log */
+    .log-box {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      max-height: 400px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .log-line {
+      padding: 7px 10px;
+      border-left: 3px solid var(--green);
+      background: var(--surface-solid);
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .log-line .t { color: var(--muted); margin-right: 8px; }
+    .log-line .m { color: var(--green-dark); font-weight: 700; margin-right: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 78, 59, 0.28);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 470px;
+      background: #ffffff;
+      border: 1px solid var(--green);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 44px rgba(6, 78, 59, 0.20);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h3 { font-size: 16px; color: var(--green-dark); }
+
+    .hidden { display: none !important; }
+    .empty { font-size: 12.5px; color: var(--muted); padding: 20px 8px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; background: rgba(255,255,255,0.45); }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <!-- Futuristic robot / computer SVG emblem -->
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="14" y1="3" x2="14" y2="6.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="14" cy="2.6" r="1.5" fill="#d1fae5"/>
+            <rect x="5" y="7" width="18" height="14" rx="4.5" stroke="#ffffff" stroke-width="2" fill="rgba(255,255,255,0.14)"/>
+            <circle cx="10.5" cy="13.5" r="1.9" fill="#d1fae5"/>
+            <circle cx="17.5" cy="13.5" r="1.9" fill="#d1fae5"/>
+            <path d="M10.5 17.5H17.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+            <rect x="9.5" y="22.8" width="9" height="2.2" rx="1.1" fill="#d1fae5"/>
+            <line x1="2.5" y1="12" x2="5" y2="12" stroke="#d1fae5" stroke-width="2" stroke-linecap="round"/>
+            <line x1="23" y1="12" x2="25.5" y2="12" stroke="#d1fae5" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1>დავალებების მართვის სისტემა</h1>
+      </div>
+
+      <!-- Minimal green check / red cross status badge -->
+      <div id="statusBadge" class="status-badge offline" title="სერვერის სტატუსი" aria-label="სერვერის სტატუსი">✕</div>
+    </header>
+
+    <section class="metrics">
+      <div class="metric">
+        <div class="metric-label">პროექტები</div>
+        <div class="metric-value" id="statProjects">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">გუნდის წევრები</div>
+        <div class="metric-value" id="statUsers">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">სულ დავალება</div>
+        <div class="metric-value" id="statTasks">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">დასრულებული</div>
+        <div class="metric-value" id="statDone">0</div>
+      </div>
+    </section>
+
+    <nav class="nav-bar">
+      <div class="tabs">
+        <button class="tab active" data-tab="board">დავალებების დაფა</button>
+        <button class="tab" data-tab="team">პროექტები და გუნდი</button>
+        <button class="tab" data-tab="guide">როგორ ვიმუშაოთ?</button>
+        <button class="tab" data-tab="logs">მოთხოვნების ჟურნალი</button>
+      </div>
+      <button class="btn nav-cta" id="openTaskModalBtn">+ ახალი დავალება</button>
+    </nav>
+
+    <!-- TAB 1: KANBAN BOARD -->
+    <section id="tab-board">
+      <div class="filters">
+        <label>
+          პროექტი:
+          <select id="filterProject">
+            <option value="">ყველა პროექტი</option>
+          </select>
+        </label>
+        <label>
+          შემსრულებელი:
+          <select id="filterAssignee">
+            <option value="">ყველა წევრი</option>
+          </select>
+        </label>
+        <button class="btn-ghost" id="resetFiltersBtn">ფილტრების გასუფთავება</button>
+      </div>
+
+      <div class="board">
+        <div class="column">
+          <div class="col-header">
+            <div class="col-title">დაგეგმილი</div>
+            <span class="col-count" id="count-TODO">0</span>
+          </div>
+          <div id="col-TODO"></div>
+        </div>
+
+        <div class="column">
+          <div class="col-header">
+            <div class="col-title">მუშაობაშია</div>
+            <span class="col-count" id="count-IN_PROGRESS">0</span>
+          </div>
+          <div id="col-IN_PROGRESS"></div>
+        </div>
+
+        <div class="column">
+          <div class="col-header">
+            <div class="col-title">დასრულებული</div>
+            <span class="col-count" id="count-DONE">0</span>
+          </div>
+          <div id="col-DONE"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PROJECTS & USERS -->
+    <section id="tab-team" class="hidden">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>პროექტების მართვა</h2>
+          <form id="projectForm" class="form-row">
+            <input type="text" id="projectName" placeholder="პროექტის სახელი" required />
+            <input type="text" id="projectDesc" placeholder="მოკლე აღწერა" />
+            <button type="submit" class="btn">პროექტის დამატება</button>
+          </form>
+          <div id="projectsList" class="form-row"></div>
+        </div>
+
+        <div class="panel">
+          <h2>გუნდის წევრები</h2>
+          <form id="userForm" class="form-row">
+            <input type="text" id="userName" placeholder="სახელი და გვარი" required />
+            <input type="email" id="userEmail" placeholder="ელ. ფოსტა" required />
+            <button type="submit" class="btn">წევრის დამატება</button>
+          </form>
+          <div id="usersList" class="form-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GUIDE -->
+    <section id="tab-guide" class="hidden">
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. დამატება</h3>
+          <p>ჯერ გადადით ჩანართში <b>„პროექტები და გუნდი“</b> და შექმენით პროექტი და წევრები. შემდეგ დააჭირეთ მწვანე ღილაკს <b>„+ ახალი დავალება“</b>, აირჩიეთ პროექტი, შემსრულებელი და შეინახეთ.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. სტატუსის შეცვლა და რედაქტირება</h3>
+          <p>თითოეულ ბარათზე არის გადაყვანის ღილაკები: <b>დაგეგმილი → მუშაობაშია → დასრულებული</b>. სათაურის, პრიორიტეტის ან შემსრულებლის შესაცვლელად დააჭირეთ <b>„შეცვლა“</b>.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. ფილტრაცია</h3>
+          <p>დაფის თავზე შეგიძლიათ აირჩიოთ კონკრეტული პროექტი ან შემსრულებელი — სისტემა მყისიერად გაფილტრავს დავალებებს ბაზიდან.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. წაშლა</h3>
+          <p>თითოეულ დავალებას, პროექტს და წევრს აქვს წითელი ღილაკი <b>„წაშლა“</b>. დაჭერის შემდეგ ჩანაწერი წაიშლება მონაცემთა ბაზიდან.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: API LOG -->
+    <section id="tab-logs" class="hidden">
+      <div class="log-box" id="apiLogs"></div>
+    </section>
+  </div>
+
+  <!-- CREATE / EDIT TASK MODAL -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <h3 id="taskModalTitle">ახალი დავალების შექმნა</h3>
+      <form id="taskForm" class="form-row">
+        <input type="hidden" id="editTaskId" value="" />
+        <input type="text" id="taskTitle" placeholder="დავალების სათაური" required />
+        <textarea id="taskDesc" rows="2" placeholder="აღწერა (არასავალდებულო)"></textarea>
+        <select id="taskProject" required></select>
+        <select id="taskAssignee">
+          <option value="">შემსრულებელი არ არის არჩეული</option>
+        </select>
+        <select id="taskPriority">
+          <option value="HIGH">პრიორიტეტი: მაღალი</option>
+          <option value="MEDIUM" selected>პრიორიტეტი: საშუალო</option>
+          <option value="LOW">პრიორიტეტი: დაბალი</option>
+        </select>
+        <select id="taskStatus">
+          <option value="TODO" selected>სტატუსი: დაგეგმილი</option>
+          <option value="IN_PROGRESS">სტატუსი: მუშაობაშია</option>
+          <option value="DONE">სტატუსი: დასრულებული</option>
+        </select>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+          <button type="button" class="btn-ghost" id="closeTaskModalBtn">გაუქმება</button>
+          <button type="submit" class="btn">შენახვა</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const PRIORITY_KA = { HIGH: "მაღალი", MEDIUM: "საშუალო", LOW: "დაბალი" };
+    const STATUS_KA = { TODO: "დაგეგმილი", IN_PROGRESS: "მუშაობაშია", DONE: "დასრულებული" };
+    const STATUS_ORDER = ["TODO", "IN_PROGRESS", "DONE"];
+
+    let apiMode = false;
+    let state = { users: [], projects: [], tasks: [], logs: [] };
+
+    const PREVIEW_SEED = {
+      users: [
+        { id: 1, name: "დავითი", email: "david@university.edu" },
+        { id: 2, name: "ნიკა", email: "nika@university.edu" },
+        { id: 3, name: "ანა", email: "ana@university.edu" }
+      ],
+      projects: [
+        { id: 1, name: "REST API არქიტექტურა", description: "Spring Boot და PostgreSQL სერვისი", members: [{ id: 1, name: "დავითი" }, { id: 2, name: "ნიკა" }] },
+        { id: 2, name: "საკურსო დოკუმენტაცია", description: "Word ანგარიში და პრეზენტაცია", members: [{ id: 1, name: "დავითი" }, { id: 3, name: "ანა" }] }
+      ],
+      tasks: [
+        { id: 1, title: "ენდპოინტების ტესტირება", description: "Postman-ში CRUD ოპერაციების შემოწმება", priority: "HIGH", status: "DONE", projectId: 1, assigneeId: 1 },
+        { id: 2, title: "Neon ბაზის მიერთება", description: "ქლაუდ PostgreSQL კონფიგურაცია", priority: "HIGH", status: "IN_PROGRESS", projectId: 1, assigneeId: 1 },
+        { id: 3, title: "მოდელის კლასების შემოწმება", description: "მომხმარებლის, პროექტისა და დავალების ველების შემოწმება", priority: "MEDIUM", status: "TODO", projectId: 1, assigneeId: 2 },
+        { id: 4, title: "დიაგრამების მომზადება", description: "სისტემის დიაგრამების აგება Word-ისთვის", priority: "LOW", status: "TODO", projectId: 2, assigneeId: 3 }
+      ]
+    };
+
+    function addLog(method, path, status = "200 OK") {
+      const time = new Date().toLocaleTimeString("ka-GE", { hour12: false });
+      state.logs.unshift({ time, method, path, status });
+      renderLogs();
+    }
+
+    function setServerStatus(isOnline) {
+      apiMode = isOnline;
+      const badge = document.getElementById("statusBadge");
+      if (isOnline) {
+        badge.classList.remove("offline");
+        badge.classList.add("online");
+        badge.textContent = "✓";
+      } else {
+        badge.classList.remove("online");
+        badge.classList.add("offline");
+        badge.textContent = "✕";
+      }
+    }
+
+    async function apiFetch(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function init() {
+      try {
+        await apiFetch("/api/health");
+        setServerStatus(true);
+        addLog("GET", "/api/health", "200 OK");
+        await refreshFromServer();
+      } catch {
+        setServerStatus(false);
+        state.users = structuredClone(PREVIEW_SEED.users);
+        state.projects = structuredClone(PREVIEW_SEED.projects);
+        state.tasks = structuredClone(PREVIEW_SEED.tasks);
+        addLog("GET", "/api/health", "OFFLINE");
+        renderAll();
+      }
+    }
+
+    async function refreshFromServer() {
+      const pId = document.getElementById("filterProject").value;
+      const aId = document.getElementById("filterAssignee").value;
+      const params = new URLSearchParams();
+      if (pId) params.set("projectId", pId);
+      if (aId) params.set("assigneeId", aId);
+      const taskQuery = params.toString() ? `/api/tasks?${params}` : "/api/tasks";
+
+      const [users, projects, tasks] = await Promise.all([
+        apiFetch("/api/users"),
+        apiFetch("/api/projects"),
+        apiFetch(taskQuery)
+      ]);
+      state.users = users;
+      state.projects = projects;
+      state.tasks = tasks;
+      addLog("GET", taskQuery, "200 OK");
+      renderAll();
+    }
+
+    function getFilteredTasks() {
+      if (apiMode) return state.tasks;
+      const pId = document.getElementById("filterProject").value;
+      const aId = document.getElementById("filterAssignee").value;
+      return state.tasks.filter(t => {
+        if (pId && String(t.projectId) !== String(pId)) return false;
+        if (aId && String(t.assigneeId) !== String(aId)) return false;
+        return true;
+      });
+    }
+
+    function userName(id) {
+      const u = state.users.find(x => String(x.id) === String(id));
+      return u ? u.name : "არ არის მითითებული";
+    }
+
+    function projectName(id) {
+      const p = state.projects.find(x => String(x.id) === String(id));
+      return p ? p.name : `#${id}`;
+    }
+
+    function renderSelects() {
+      const fp = document.getElementById("filterProject");
+      const fa = document.getElementById("filterAssignee");
+      const tp = document.getElementById("taskProject");
+      const ta = document.getElementById("taskAssignee");
+
+      const prevP = fp.value;
+      const prevA = fa.value;
+
+      fp.innerHTML = `<option value="">ყველა პროექტი</option>` +
+        state.projects.map(p => `<option value="${p.id}">#${p.id} · ${escapeHtml(p.name)}</option>`).join("");
+      fa.innerHTML = `<option value="">ყველა წევრი</option>` +
+        state.users.map(u => `<option value="${u.id}">#${u.id} · ${escapeHtml(u.name)}</option>`).join("");
+
+      fp.value = prevP;
+      fa.value = prevA;
+
+      tp.innerHTML = state.projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+      ta.innerHTML = `<option value="">შემსრულებელი არ არის არჩეული</option>` +
+        state.users.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("");
+    }
+
+    function renderBoard() {
+      const tasks = getFilteredTasks();
+      const buckets = { TODO: [], IN_PROGRESS: [], DONE: [] };
+      tasks.forEach(t => { if (buckets[t.status]) buckets[t.status].push(t); });
+
+      for (const st of STATUS_ORDER) {
+        const container = document.getElementById(`col-${st}`);
+        document.getElementById(`count-${st}`).textContent = buckets[st].length;
+        if (!buckets[st].length) {
+          container.innerHTML = `<div class="empty">დავალებები არ არის</div>`;
+          continue;
+        }
+        container.innerHTML = buckets[st].map(t => {
+          const idx = STATUS_ORDER.indexOf(t.status);
+          const prevSt = idx > 0 ? STATUS_ORDER[idx - 1] : null;
+          const nextSt = idx < STATUS_ORDER.length - 1 ? STATUS_ORDER[idx + 1] : null;
+          return `
+            <div class="task-card">
+              <div class="task-top">
+                <span class="task-id">№${t.id}</span>
+                <span class="badge badge-${t.priority}">${PRIORITY_KA[t.priority] || t.priority}</span>
+              </div>
+              <div class="task-title">${escapeHtml(t.title)}</div>
+              ${t.description ? `<div class="task-desc">${escapeHtml(t.description)}</div>` : ""}
+              <div class="task-meta">
+                <span class="meta-chip">პროექტი: ${escapeHtml(projectName(t.projectId))}</span>
+                <span class="meta-chip">წევრი: ${escapeHtml(userName(t.assigneeId))}</span>
+              </div>
+              <div class="task-actions">
+                <div class="move-btns">
+                  ${prevSt ? `<button class="btn-ghost" onclick="changeStatus(${t.id}, '${prevSt}')">← ${STATUS_KA[prevSt]}</button>` : ""}
+                  ${nextSt ? `<button class="btn-ghost" onclick="changeStatus(${t.id}, '${nextSt}')">${STATUS_KA[nextSt]} →</button>` : ""}
+                </div>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn-ghost" onclick="openEditTask(${t.id})">შეცვლა</button>
+                  <button class="btn-danger" onclick="deleteTask(${t.id})">წაშლა</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("statProjects").textContent = state.projects.length;
+      document.getElementById("statUsers").textContent = state.users.length;
+      document.getElementById("statTasks").textContent = state.tasks.length;
+      document.getElementById("statDone").textContent = state.tasks.filter(t => t.status === "DONE").length;
+    }
+
+    function renderTeam() {
+      const pList = document.getElementById("projectsList");
+      pList.innerHTML = state.projects.map(p => {
+        const members = (p.members || []).map(m => m.name).join(", ") || "წევრები არ არის";
+        const options = state.users.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("");
+        return `
+          <div class="list-item">
+            <div class="list-item-row">
+              <strong>№${p.id} · ${escapeHtml(p.name)}</strong>
+              <button class="btn-danger" onclick="deleteProject(${p.id})">წაშლა</button>
+            </div>
+            <div class="task-desc">${escapeHtml(p.description || "აღწერა არ არის")}</div>
+            <div class="task-meta"><span class="meta-chip">გუნდი: ${escapeHtml(members)}</span></div>
+            <div class="list-item-row">
+              <select id="addMemberSelect-${p.id}">${options}</select>
+              <button class="btn-ghost" onclick="addMember(${p.id})">+ წევრის მიმაგრება</button>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="empty">პროექტები ჯერ არ არის</div>`;
+
+      const uList = document.getElementById("usersList");
+      uList.innerHTML = state.users.map(u => `
+        <div class="list-item">
+          <div class="list-item-row">
+            <div>
+              <strong>№${u.id} · ${escapeHtml(u.name)}</strong>
+              <div class="task-desc">${escapeHtml(u.email)}</div>
+            </div>
+            <button class="btn-danger" onclick="deleteUser(${u.id})">წაშლა</button>
+          </div>
+        </div>
+      `).join("") || `<div class="empty">წევრები ჯერ არ არის</div>`;
+    }
+
+    function renderLogs() {
+      const box = document.getElementById("apiLogs");
+      box.innerHTML = state.logs.map(l => `
+        <div class="log-line">
+          <span class="t">[${l.time}]</span>
+          <span class="m">${l.method}</span>
+          <span>${escapeHtml(l.path)}</span>
+          <span style="float:right;color:${l.status === 'OFFLINE' ? '#e11d48' : '#059669'};font-weight:700">${l.status}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderSelects();
+      renderBoard();
+      renderTeam();
+      renderLogs();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    window.changeStatus = async (taskId, value) => {
+      const path = `/api/tasks/${taskId}/status?value=${value}`;
+      if (apiMode) {
+        await apiFetch(path, { method: "PUT" });
+        addLog("PUT", path, "200 OK");
+        await refreshFromServer();
+      } else {
+        const t = state.tasks.find(x => x.id === taskId);
+        if (t) t.status = value;
+        addLog("PUT", path, "LOCAL");
+        renderAll();
+      }
+    };
+
+    window.openEditTask = (taskId) => {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      renderSelects();
+      document.getElementById("taskModalTitle").textContent = `დავალების შეცვლა (№${t.id})`;
+      document.getElementById("editTaskId").value = String(t.id);
+      document.getElementById("taskTitle").value = t.title || "";
+      document.getElementById("taskDesc").value = t.description || "";
+      document.getElementById("taskProject").value = String(t.projectId || "");
+      document.getElementById("taskAssignee").value = t.assigneeId ? String(t.assigneeId) : "";
+      document.getElementById("taskPriority").value = t.priority || "MEDIUM";
+      document.getElementById("taskStatus").value = t.status || "TODO";
+      document.getElementById("taskModal").classList.add("open");
+    };
+
+    window.deleteTask = async (taskId) => {
+      const path = `/api/tasks/${taskId}`;
+      if (apiMode) {
+        await apiFetch(path, { method: "DELETE" });
+        addLog("DELETE", path, "200 OK");
+        await refreshFromServer();
+      } else {
+        state.tasks = state.tasks.filter(x => x.id !== taskId);
+        addLog("DELETE", path, "LOCAL");
+        renderAll();
+      }
+    };
+
+    window.deleteProject = async (id) => {
+      const path = `/api/projects/${id}`;
+      if (apiMode) {
+        await apiFetch(path, { method: "DELETE" });
+        addLog("DELETE", path, "200 OK");
+        await refreshFromServer();
+      } else {
+        state.projects = state.projects.filter(x => x.id !== id);
+        state.tasks = state.tasks.filter(t => t.projectId !== id);
+        addLog("DELETE", path, "LOCAL");
+        renderAll();
+      }
+    };
+
+    window.deleteUser = async (id) => {
+      const path = `/api/users/${id}`;
+      if (apiMode) {
+        await apiFetch(path, { method: "DELETE" });
+        addLog("DELETE", path, "200 OK");
+        await refreshFromServer();
+      } else {
+        state.users = state.users.filter(x => x.id !== id);
+        addLog("DELETE", path, "LOCAL");
+        renderAll();
+      }
+    };
+
+    window.addMember = async (projectId) => {
+      const sel = document.getElementById(`addMemberSelect-${projectId}`);
+      if (!sel || !sel.value) return;
+      const userId = Number(sel.value);
+      const path = `/api/projects/${projectId}/members/${userId}`;
+      if (apiMode) {
+        await apiFetch(path, { method: "POST" });
+        addLog("POST", path, "200 OK");
+        await refreshFromServer();
+      } else {
+        const p = state.projects.find(x => x.id === projectId);
+        const u = state.users.find(x => x.id === userId);
+        if (p && u) {
+          p.members = p.members || [];
+          if (!p.members.some(m => m.id === u.id)) p.members.push({ id: u.id, name: u.name });
+        }
+        addLog("POST", path, "LOCAL");
+        renderAll();
+      }
+    };
+
+    document.getElementById("projectForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("projectName").value.trim(),
+        description: document.getElementById("projectDesc").value.trim()
+      };
+      if (apiMode) {
+        await apiFetch("/api/projects", { method: "POST", body: JSON.stringify(payload) });
+        addLog("POST", "/api/projects", "201 Created");
+        await refreshFromServer();
+      } else {
+        const nextId = Math.max(0, ...state.projects.map(p => p.id)) + 1;
+        state.projects.push({ id: nextId, ...payload, members: [] });
+        addLog("POST", "/api/projects", "LOCAL");
+        renderAll();
+      }
+      e.target.reset();
+    });
+
+    document.getElementById("userForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("userName").value.trim(),
+        email: document.getElementById("userEmail").value.trim()
+      };
+      if (apiMode) {
+        await apiFetch("/api/users", { method: "POST", body: JSON.stringify(payload) });
+        addLog("POST", "/api/users", "201 Created");
+        await refreshFromServer();
+      } else {
+        const nextId = Math.max(0, ...state.users.map(u => u.id)) + 1;
+        state.users.push({ id: nextId, ...payload });
+        addLog("POST", "/api/users", "LOCAL");
+        renderAll();
+      }
+      e.target.reset();
+    });
+
+    document.getElementById("taskForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editTaskId").value;
+      const assigneeVal = document.getElementById("taskAssignee").value;
+      const payload = {
+        title: document.getElementById("taskTitle").value.trim(),
+        description: document.getElementById("taskDesc").value.trim(),
+        projectId: Number(document.getElementById("taskProject").value),
+        assigneeId: assigneeVal ? Number(assigneeVal) : null,
+        priority: document.getElementById("taskPriority").value,
+        status: document.getElementById("taskStatus").value
+      };
+      if (apiMode) {
+        if (editId) {
+          await apiFetch(`/api/tasks/${editId}`, { method: "PUT", body: JSON.stringify(payload) });
+          addLog("PUT", `/api/tasks/${editId}`, "200 OK");
+        } else {
+          await apiFetch("/api/tasks", { method: "POST", body: JSON.stringify(payload) });
+          addLog("POST", "/api/tasks", "201 Created");
+        }
+        await refreshFromServer();
+      } else {
+        if (editId) {
+          const idx = state.tasks.findIndex(x => String(x.id) === String(editId));
+          if (idx !== -1) state.tasks[idx] = { ...state.tasks[idx], ...payload };
+          addLog("PUT", `/api/tasks/${editId}`, "LOCAL");
+        } else {
+          const nextId = Math.max(0, ...state.tasks.map(t => t.id)) + 1;
+          state.tasks.push({ id: nextId, ...payload });
+          addLog("POST", "/api/tasks", "LOCAL");
+        }
+        renderAll();
+      }
+      e.target.reset();
+      document.getElementById("editTaskId").value = "";
+      document.getElementById("taskModal").classList.remove("open");
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["board", "team", "guide", "logs"].forEach(id => {
+          document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    document.getElementById("openTaskModalBtn").addEventListener("click", () => {
+      renderSelects();
+      document.getElementById("taskModalTitle").textContent = "ახალი დავალების შექმნა";
+      document.getElementById("editTaskId").value = "";
+      document.getElementById("taskForm").reset();
+      document.getElementById("taskModal").classList.add("open");
+    });
+    document.getElementById("closeTaskModalBtn").addEventListener("click", () => {
+      document.getElementById("taskModal").classList.remove("open");
+    });
+    document.getElementById("filterProject").addEventListener("change", () => apiMode ? refreshFromServer() : renderBoard());
+    document.getElementById("filterAssignee").addEventListener("change", () => apiMode ? refreshFromServer() : renderBoard());
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      document.getElementById("filterProject").value = "";
+      document.getElementById("filterAssignee").value = "";
+      apiMode ? refreshFromServer() : renderBoard();
+    });
+
+    init();
+  </script>
+</body>
+</html>
